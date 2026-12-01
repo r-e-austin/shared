@@ -1,0 +1,28 @@
+---
+- name: Display creation and removal order of AAP objects
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    ### Set to false to get the order for creating objects
+    config_removals_only: true
+
+  tasks:
+
+    - name: Read list of configuration roles
+      ansible.builtin.include_role:
+        name: infra.aap_configuration.dispatch
+        tasks_from: vars_only
+        public: true
+
+    - name: Determine correct role ordering
+      vars:
+        update_order: "{{ aap_configuration_dispatcher_roles | list }}"
+        remove_order: "{{ aap_configuration_dispatcher_roles | reverse | list }}"
+      ansible.builtin.set_fact:
+        dispatcher_roles: "{{ update_order if not config_removals_only | bool else remove_order }}"
+
+    - name: Debug order
+      ansible.builtin.debug:
+        msg: "{{ dispatcher_roles | map(attribute='role') | list }}"
